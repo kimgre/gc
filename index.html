@@ -175,7 +175,7 @@ modes.forEach((button,i)=>button.onclick=()=>{
 })
 function city(c){let [region,code,s,airport,y,x]=c;x*=D;y*=D;let id=c[0].slice(1);return {name:s,airport,code,land:id==='HK'?'Kiina':names[id],id:ids[id],v:[cos(y)*cos(x),cos(y)*sin(x),sin(y)],e:[-sin(x),cos(x),0],n:[-sin(y)*cos(x),-sin(y)*sin(x),cos(y)]}}
 Object.assign(names,{PA:'Panama',EC:'Ecuador',FJ:'Fidži',GU:'Guam',PF:'Ranskan Polynesia',PG:'Papua-Uusi-Guinea'})
-let A,B,h,dist,key,historyList=[],pool=[],frame,tex
+let A,B,h,dist,key,historyList=[],frame,tex
 const ctx=globe.getContext('2d'),R=325,pic=ctx.createImageData(900,780),buf=new Uint32Array(pic.data.buffer)
 const [entry,reading,lock,result]='entry reading lock result'.split(' ').map(id=>document.getElementById(id))
 let choosing=false,selection=null,solution=null,dialDrag=null
@@ -368,8 +368,50 @@ function destinations(origin){
  })
 }
 const earned=document.getElementById('earned')
+function nextHeading(missKm,subtract){
+ const lastThree=String(missKm).padStart(3,'0').slice(-3)
+ return (Number(lastThree)-subtract+360)%360
+}
+const headingTables=new Map()
+function routeTable(fields){
+ if(headingTables.has(fields))return headingTables.get(fields)
+ const bins=Array.from({length:360},()=>[])
+ for(const from of fields){
+  const origin=city(from)
+  for(const to of destinations(origin)){
+   const v=city(to).v
+   const heading=(round(atan2(dot(v,origin.e),dot(v,origin.n))/D)+360)%360
+   bins[heading].push([from,to])
+  }
+ }
+ headingTables.set(fields,bins)
+ return bins
+}
+function nearestRoute(fields,target){
+ const bins=routeTable(fields)
+ for(let gap=0;gap<=180;gap++){
+  const candidates=bins[(target+gap)%360].slice()
+  if(gap>0&&gap<180)candidates.push(...bins[(target-gap+360)%360])
+  if(!candidates.length)continue
+  const fresh=candidates.filter(([a])=>!historyList.some(r=>r.from===a[1]))
+  if(fresh.length)return pick(fresh)
+  const unused=candidates.filter(([a,b])=>!historyList.some(r=>r.from===a[1]&&r.to===b[1]))
+  return pick(unused.length?unused:candidates)
+ }
+}
 function ask(){earned.hidden=true;reviewMode(false);
-let a=pick(pool);pool.splice(pool.indexOf(a),1);A=city(a);B=city(pick(destinations(A)));dist=acos(dot(A.v,B.v))
+const fields=finnair?ayRoutes:airports
+if(historyList.length===0){
+ A=city(pick(fields))
+ B=city(pick(destinations(A)))
+}else{
+ const previous=historyList[historyList.length-1]
+ const target=nextHeading(previous.missKm,25+Math.floor(Math.random()*6))
+ const pair=nearestRoute(fields,target)
+ A=city(pair[0])
+ B=city(pair[1])
+}
+dist=acos(dot(A.v,B.v))
 h=atan2(dot(B.v,A.e),dot(B.v,A.n));key=(round(h/D)+360)%360
 selection=null;solution=null;choosing=true;dialDrag=null;entry.hidden=true;document.getElementById('keyline').hidden=true;result.innerHTML='';reading.textContent='–––°';lock.disabled=true
 globe.style.touchAction='none';globe.style.cursor='crosshair' 
@@ -383,7 +425,7 @@ function answer(v){
  choosing=false;entry.hidden=true;document.getElementById('keyline').hidden=false;globe.style.cursor='default';globe.style.touchAction='manipulation'
  solution=evaluate(v,h,dist)
  const {points,error,miss,along,cutoff,exact}=solution
- historyList.push({from:A.code,to:B.code,guess:v,correct:key,points});statusLine();questionText.textContent='';info.textContent=''
+ historyList.push({missKm:round(miss*6371),from:A.code,to:B.code,guess:v,correct:key,points});statusLine();questionText.textContent='';info.textContent=''
  const row=(color,k,value)=>'<div class=row style="color:'+color+'"><span>'+k+'</span><strong>'+value+'</strong></div>'
  earned.textContent='+'+num(points)+(points===1?' piste':' pistettä');earned.hidden=false
  result.innerHTML=
@@ -415,7 +457,7 @@ function finish(){
  <tbody>${historyList.map(({from,to,guess,correct,points})=>`<tr><th scope="row">${from} → ${to}</th><td style="color:${blue}">${fmt(guess)}</td><td style="color:${green}">${fmt(correct)}</td><td>${num(points)}</td></tr>`).join('')}</tbody></table>`
  lands.textContent='';questionText.textContent=info.textContent='';next.textContent='Pelaa uudelleen';next.onclick=restart
 }
-function restart(){document.getElementById('flightMap').hidden=false;roundFinished=false;cancelAnimationFrame(frame);historyList=[];pool=(finnair?ayRoutes:airports).slice()
+function restart(){document.getElementById('flightMap').hidden=false;roundFinished=false;cancelAnimationFrame(frame);historyList=[];
  modes.forEach((button,i)=>button.setAttribute('aria-pressed',String(finnair===Boolean(i))))
  ask()}
 function loadMap(encoded){
