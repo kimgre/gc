@@ -368,8 +368,8 @@ function destinations(origin){
  })
 }
 const earned=document.getElementById('earned')
-function nextHeading(missKm,subtract){
- const lastThree=String(missKm).padStart(3,'0').slice(-3)
+function nextHeading(distanceKm,subtract){
+ const lastThree=String(distanceKm).padStart(3,'0').slice(-3)
  return (Number(lastThree)-subtract+360)%360
 }
 const headingTables=new Map()
@@ -406,7 +406,7 @@ if(historyList.length===0){
  B=city(pick(destinations(A)))
 }else{
  const previous=historyList[historyList.length-1]
- const target=nextHeading(previous.missKm,25+Math.floor(Math.random()*6))
+ const target=nextHeading(previous.distanceKm,25+Math.floor(Math.random()*6))
  const pair=nearestRoute(fields,target)
  A=city(pair[0])
  B=city(pair[1])
@@ -425,7 +425,7 @@ function answer(v){
  choosing=false;entry.hidden=true;document.getElementById('keyline').hidden=false;globe.style.cursor='default';globe.style.touchAction='manipulation'
  solution=evaluate(v,h,dist)
  const {points,error,miss,along,cutoff,exact}=solution
- historyList.push({missKm:round(miss*6371),from:A.code,to:B.code,guess:v,correct:key,points});statusLine();questionText.textContent='';info.textContent=''
+ historyList.push({distanceKm:round(dist*6371),from:A.code,to:B.code,guess:v,correct:key,points});statusLine();questionText.textContent='';info.textContent=''
  const row=(color,k,value)=>'<div class=row style="color:'+color+'"><span>'+k+'</span><strong>'+value+'</strong></div>'
  earned.textContent='+'+num(points)+(points===1?' piste':' pistettä');earned.hidden=false
  result.innerHTML=
