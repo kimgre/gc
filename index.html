@@ -112,6 +112,7 @@ header{justify-content:space-between;flex-wrap:nowrap}
 }
 @media(max-width:740px){ #earned,#keyline:not([hidden]){left:calc(50% - 50vw + 6px);left:calc(50% - 50vw + max(6px,env(safe-area-inset-left,0px)))}}
 #questionText:not(:empty){padding-top:clamp(6px,1vw,10px)}
+@media(max-width:370px){.flights,.flights thead th{font-size:12px}.flights td,.flights th{padding-inline:1px}}
 </style>
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42" fill="none">
 <circle cx="23" cy="25" r="18" fill="#103550" stroke="#54aaff" stroke-width="2"/>
@@ -425,7 +426,7 @@ function answer(v){
  choosing=false;entry.hidden=true;document.getElementById('keyline').hidden=false;globe.style.cursor='default';globe.style.touchAction='manipulation'
  solution=evaluate(v,h,dist)
  const {points,error,miss,along,cutoff,exact}=solution
- historyList.push({distanceKm:round(dist*6371),from:A.code,to:B.code,guess:v,correct:key,points});statusLine();questionText.textContent='';info.textContent=''
+ historyList.push({distanceKm:round(dist*6371),from:A.code,to:B.code,guess:v,correct:key,error,points});statusLine();questionText.textContent='';info.textContent=''
  const row=(color,k,value)=>'<div class=row style="color:'+color+'"><span>'+k+'</span><strong>'+value+'</strong></div>'
  earned.textContent='+'+num(points)+(points===1?' piste':' pistettä');earned.hidden=false
  result.innerHTML=
@@ -453,8 +454,8 @@ function finish(){
  document.getElementById('keyline').hidden=true
  reviewMode(false);step.textContent='Kierros päättyi';route.innerHTML='<span style="grid-column:1/-1">'+score.textContent+'</span>'
  result.innerHTML=`<table class="flights" aria-label="Kierroksen lennot ja lähtösuunnat">
- <thead><tr><th scope="col">Reitti</th><th scope="col" style="color:${blue}">Oma</th><th scope="col" style="color:${green}">Oikea</th><th scope="col">Pisteet</th></tr></thead>
- <tbody>${historyList.map(({from,to,guess,correct,points})=>`<tr><th scope="row">${from} → ${to}</th><td style="color:${blue}">${fmt(guess)}</td><td style="color:${green}">${fmt(correct)}</td><td>${num(points)}</td></tr>`).join('')}</tbody></table>`
+ <thead><tr><th scope="col">Reitti</th><th scope="col" style="color:${blue}">Oma</th><th scope="col" style="color:${green}">Oikea</th><th scope="col" title="Suuntavirhe">Virhe</th><th scope="col">Pisteet</th></tr></thead>
+ <tbody>${historyList.map(({from,to,guess,correct,error,points})=>`<tr><th scope="row">${from} → ${to}</th><td style="color:${blue}">${fmt(guess)}</td><td style="color:${green}">${fmt(correct)}</td><td>${error}°</td><td>${num(points)}</td></tr>`).join('')}</tbody></table>`
  lands.textContent='';questionText.textContent=info.textContent='';next.textContent='Pelaa uudelleen';next.onclick=restart
 }
 function restart(){document.getElementById('flightMap').hidden=false;roundFinished=false;cancelAnimationFrame(frame);historyList=[];
